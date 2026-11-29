@@ -1,0 +1,174 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-glass: var(--glass);
+  --color-glass-border: var(--glass-border);
+  --color-agent: var(--agent);
+  --color-agent-foreground: var(--agent-foreground);
+  --color-agent-surface: var(--agent-surface);
+  --color-agent-glow: var(--agent-glow);
+}
+
+:root {
+  --radius: 1rem;
+  --background: oklch(0.975 0.008 240);
+  --foreground: oklch(0.21 0.035 265);
+  --card: oklch(1 0 0 / 65%);
+  --card-foreground: oklch(0.21 0.035 265);
+  --popover: oklch(0.995 0.003 240);
+  --popover-foreground: oklch(0.21 0.035 265);
+  --primary: oklch(0.55 0.19 258);
+  --primary-foreground: oklch(0.99 0.002 240);
+  --secondary: oklch(0.955 0.012 250);
+  --secondary-foreground: oklch(0.28 0.04 265);
+  --muted: oklch(0.955 0.012 250);
+  --muted-foreground: oklch(0.52 0.03 258);
+  --accent: oklch(0.93 0.035 250);
+  --accent-foreground: oklch(0.25 0.04 265);
+  --destructive: oklch(0.58 0.23 27);
+  --destructive-foreground: oklch(0.99 0.002 240);
+  --border: oklch(1 0 0 / 55%);
+  --input: oklch(1 0 0 / 70%);
+  --ring: oklch(0.62 0.16 255);
+
+  --glass: oklch(1 0 0 / 55%);
+  --glass-border: oklch(1 0 0 / 70%);
+
+  /* Agent workspace (dark, blue glow) */
+  --agent: oklch(0.13 0.02 265);
+  --agent-foreground: oklch(0.97 0.005 250);
+  --agent-surface: oklch(0.19 0.03 265 / 85%);
+  --agent-glow: oklch(0.72 0.18 245);
+  --hud-cyan: #54d9ff;
+  --hud-gold: #e9c76c;
+}
+
+.agent-workspace {
+  --background: oklch(0.12 0.006 260);
+  --foreground: oklch(0.96 0.005 240);
+  --primary: oklch(0.77 0.13 225);
+  --primary-foreground: oklch(0.13 0.01 260);
+  --card: oklch(0.18 0.012 250);
+  --border: oklch(0.32 0.035 240);
+  --input: oklch(0.27 0.025 240);
+  --muted: oklch(0.22 0.02 250);
+  --muted-foreground: oklch(0.71 0.035 240);
+  --secondary: oklch(0.24 0.03 240);
+  --secondary-foreground: var(--foreground);
+  --accent: oklch(0.26 0.04 240);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.7 0.18 25);
+  --agent: oklch(0.115 0.005 260);
+}
+.reactor-hud { height: min(33dvh, 300px); width: 100%; filter: drop-shadow(0 0 9px var(--hud-cyan)); pointer-events: none; }
+.status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--hud-cyan); box-shadow: 0 0 8px var(--hud-cyan); }
+@media (prefers-reduced-motion: reduce) { .glow-blue, .pulse-ring { animation: none; } }
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    color: var(--color-foreground);
+    background-color: oklch(0.97 0.01 245);
+    background-image:
+      radial-gradient(60rem 40rem at 10% -10%, oklch(0.85 0.09 250 / 70%), transparent 60%),
+      radial-gradient(50rem 35rem at 100% 0%, oklch(0.88 0.07 200 / 65%), transparent 55%),
+      radial-gradient(45rem 40rem at 50% 110%, oklch(0.9 0.06 300 / 55%), transparent 60%);
+    background-attachment: fixed;
+  }
+}
+
+@utility glass-card {
+  background-color: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 10px 40px -12px oklch(0.4 0.05 260 / 25%);
+  border-radius: var(--radius-2xl);
+}
+
+@utility glass-bar {
+  background-color: oklch(1 0 0 / 62%);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+}
+
+@utility agent-card {
+  background-color: var(--agent-surface);
+  border: 1px solid oklch(0.72 0.18 245 / 35%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: var(--radius-2xl);
+  box-shadow: 0 0 0 1px oklch(0.72 0.18 245 / 10%);
+}
+
+@utility glow-blue {
+  animation: glow-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 oklch(0.72 0.18 245 / 35%),
+      0 0 22px 2px oklch(0.72 0.18 245 / 30%);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px oklch(0.72 0.18 245 / 8%),
+      0 0 46px 8px oklch(0.72 0.18 245 / 55%);
+  }
+}
+
+@utility pulse-ring {
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.55 0.19 258 / 45%);
+  }
+  70% {
+    box-shadow: 0 0 0 24px oklch(0.55 0.19 258 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 oklch(0.55 0.19 258 / 0%);
+  }
+}
