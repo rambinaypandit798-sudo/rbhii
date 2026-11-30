@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Save, Send, Trash2 } from "lucide-react";
 import { AdvancedTelegramSettings } from "@/components/AdvancedTelegramSettings";
+import { AutomationSettingsPanel } from "@/components/settings-automation";
 import { AppShell } from "@/components/AppShell";
 import { DEFAULT_SETTINGS, GEMINI_MODELS, store, validModel, type AppSettings } from "@/lib/agent-store";
 import {
@@ -116,6 +117,8 @@ function SettingsPage() {
         {tgMsg ? <p className="text-xs text-muted-foreground">{tgMsg}</p> : null}
         <AdvancedTelegramSettings privateMode={priv} onPrivateMode={setPriv} />
       </section>
+
+      <AutomationSettingsPanel />
 
       <section className="glass-card space-y-3 p-4">
         <p className="text-sm font-semibold">Memory Vault</p>
