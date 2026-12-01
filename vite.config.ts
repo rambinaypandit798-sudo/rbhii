@@ -16,5 +16,9 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // SPA mode for the Capacitor APK build: prerender a static index.html
+    // into .output/public so `npx cap sync` has an entry page to copy.
+    // Without this, the SSR build emits only assets + server code, no index.html.
+    spa: { enabled: true, prerender: { outputPath: "/index.html" } },
   },
 });
