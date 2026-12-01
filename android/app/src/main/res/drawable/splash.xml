@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch splash background. styles.xml (AppTheme.NoActionBarLaunch) references @drawable/splash; this file was missing, which broke resource linking in the APK build. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#000000" />
+</shape>
