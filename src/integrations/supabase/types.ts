@@ -32,6 +32,42 @@ export type Database = {
         }
         Relationships: []
       }
+      approvals: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          diff: string
+          id: string
+          kind: string
+          payload: Json
+          plan: string
+          result: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          diff?: string
+          id?: string
+          kind: string
+          payload?: Json
+          plan: string
+          result?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          diff?: string
+          id?: string
+          kind?: string
+          payload?: Json
+          plan?: string
+          result?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       memories: {
         Row: {
           content: string
@@ -55,6 +91,97 @@ export type Database = {
           source?: string
         }
         Relationships: []
+      }
+      owner_projects: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          notes: string
+          repo: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string
+          repo?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string
+          repo?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      project_history: {
+        Row: {
+          created_at: string
+          entry: string
+          id: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          entry: string
+          id?: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          entry?: string
+          id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_history_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "owner_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_tasks: {
+        Row: {
+          created_at: string
+          done: boolean
+          id: string
+          project_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          done?: boolean
+          id?: string
+          project_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          done?: boolean
+          id?: string
+          project_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "owner_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       telegram_messages: {
         Row: {

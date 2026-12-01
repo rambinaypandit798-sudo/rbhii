@@ -20,10 +20,8 @@ export const DEVICE_ACTION_TYPES = [
 export const deviceActionSchema = z.object({
   thought: z.string().min(1),
   action_type: z.enum(DEVICE_ACTION_TYPES),
-  // App to open: package name when known, e.g. com.whatsapp, else app_name.
   package_name: z.string().min(1).optional(),
   app_name: z.string().min(1).optional(),
-  // Call target: phone number when known, else contact name to search, e.g. "Papa".
   phone_number: z.string().min(1).optional(),
   contact_name: z.string().min(1).optional(),
   query: z.string().min(1).optional(),

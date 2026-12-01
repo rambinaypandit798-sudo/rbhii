@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FolderGit2, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ApprovalPanel } from "@/components/ApprovalPanel";
 import { store } from "@/lib/agent-store";
 
 export const Route = createFileRoute("/projects")({
@@ -57,6 +58,7 @@ function Projects() {
 
   return (
     <AppShell title="Projects">
+      <ApprovalPanel />
       <div className="glass-card mb-4 flex items-center justify-between p-4">
         <div>
           <p className="text-sm font-medium">GitHub repositories</p>

@@ -18,4 +18,8 @@ export function expandCommand(text: string, settings: TelegramSettings, username
   if (match[2] && match[2].toLowerCase() !== username.toLowerCase()) return text;
   const command = settings.commands.find((item) => item.command === match[1]);
   return command ? `${command.instruction} ${match[3] ?? ""}`.trim() : text;
+}export const OWNER_COMMAND = /^\/(settings|approve|reject|projects|status|build)\b/;
+/** Owner commands run only for the owner in a private chat; other text is unaffected. */
+export function canRunOwnerCommand(text: string, senderId?: number, chatType?: string) {
+  return !OWNER_COMMAND.test(text) || (senderId === OWNER_TELEGRAM_ID && chatType === 'private');
 }

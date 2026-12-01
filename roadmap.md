@@ -1,0 +1,17 @@
+# RB Agent overhaul
+- [x] Fix live-search grounding/citations, voice task errors and captions, chat/Telegram history and error handling.
+- [x] Owner approval gate (server + Telegram /approve, /reject), manual-only APK workflow, owner commands, project memory tables and tools.
+- [x] Owner approval panel in the app Projects page.
+- [ ] Real APK trigger needs a GITHUB_TOKEN secret with repo+workflow access.
+- [ ] Verify a real owner Telegram message and /approve round trip.
+- [x] Build text-free animated 3D HUD and voice-reactive spiral workspace.
+- [x] Replace manual agent selection with shared automatic orchestration.
+- [x] Implement live relay with greeting-only prompt, captions, and strict turn-taking.
+- [x] Add persisted advanced Telegram behavior, commands, and permissions.
+- [x] Preserve code copy controls, light main app, and sidebar navigation.
+- [x] Verify real chat and generated preview, Telegram whitelist tests, protected settings rejection, and mobile layout.
+- [ ] Verify audible live voice exchange: sandbox browser ICE gathering times out before the app voice connection.
+- [ ] Verify owner Telegram settings and real incoming Telegram reply: requires an actual message from the owner's Telegram account.
+- [x] Device control in the APK: open apps, Hindi-confirmed direct calls from contacts, system search.
+- [ ] Verify device control on a real phone after an approved APK build.
+- [ ] Private GitHub writes: require an authorized GitHub connection.

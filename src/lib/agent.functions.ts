@@ -9,7 +9,7 @@ export const sendChat = createServerFn({ method: "POST" })
     z
       .object({
         model: z.string(),
-         history: z.array(msg),
+        history: z.array(msg).max(200),
         message: z.string().min(1).max(20000),
         agent: z.string().max(80).optional(),
       })
@@ -20,7 +20,7 @@ export const sendChat = createServerFn({ method: "POST" })
     const { orchestrate } = await import("@/lib/orchestrator.server");
     const model = ALLOWED_MODEL_IDS.includes(data.model) ? data.model : "google/gemini-3-flash-preview";
     try {
-      return { ok: true as const, ...await orchestrate(model, data.history, data.message) };
+      return { ok: true as const, ...await orchestrate(model, data.history.slice(-30), data.message) };
     } catch (e) {
       const status = e instanceof GatewayError ? e.status : 500;
       return { ok: false as const, status, error: e instanceof Error ? e.message : "Something went wrong." };
@@ -50,10 +50,11 @@ export const updateMemory = createServerFn({ method: "POST" })
     const { embed } = await import("@/lib/ai.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const v = await embed(data.content);
-    await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("memories")
       .update({ content: data.content, embedding: v ? JSON.stringify(v) : null })
       .eq("id", data.id);
+    if (error) throw new Error("Could not update the memory.");
     return { ok: true };
   });
 
@@ -61,7 +62,8 @@ export const deleteMemory = createServerFn({ method: "POST" })
   .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("memories").delete().eq("id", data.id);
+    const { error } = await supabaseAdmin.from("memories").delete().eq("id", data.id);
+    if (error) throw new Error("Could not delete the memory.");
     return { ok: true };
   });
 
@@ -71,6 +73,7 @@ export const PUBLISHED_ORIGIN = "https://project--051afe85-f8eb-4116-9054-9ee88f
 export const telegramStatus = createServerFn({ method: "GET" }).handler(async () => {
   const token = process.env['TELEGRAM_BOT_TOKEN'];
   if (!token) return { configured: false as const };
+  try {
   const res = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
   const info = (await res.json()) as { ok: boolean; result?: { url?: string; last_error_message?: string; pending_update_count?: number } };
   const me = (await (await fetch(`https://api.telegram.org/bot${token}/getMe`)).json()) as { result?: { username?: string } };
@@ -81,6 +84,9 @@ export const telegramStatus = createServerFn({ method: "GET" }).handler(async ()
     lastError: info.result?.last_error_message ?? null,
     pending: info.result?.pending_update_count ?? 0,
   };
+  } catch {
+    return { configured: true as const, username: null, webhookUrl: "", lastError: "Telegram could not be reached.", pending: 0 };
+  }
 });
 
 export const connectTelegram = createServerFn({ method: "POST" }).handler(async () => {
@@ -128,8 +134,9 @@ export const webSearch = createServerFn({ method: "POST" })
     try {
       const search = createAgentTools("google/gemini-3-flash-preview", data.query).research_web;
       if (!search?.execute) throw new Error("Search is unavailable.");
-      const result = (await search.execute({ query: `Search the web and summarize current results with source site names: ${data.query}` }, { toolCallId: "web", messages: [] })) as { answer: string };
-      return { ok: true as const, answer: cleanReply(result.answer) };
+      const result = (await search.execute({ query: `Search the web and summarize current results with source site names: ${data.query}` }, { toolCallId: "web", messages: [] })) as { answer: string; sources: { title: string; url: string }[] };
+      const links = result.sources.length ? `\n\nSources:\n${result.sources.map((s) => `• ${s.title}: ${s.url}`).join("\n")}` : "\n\nSources could not be verified for this answer.";
+      return { ok: true as const, answer: cleanReply(result.answer) + links };
     } catch (e) {
       return { ok: false as const, error: e instanceof Error ? e.message : "Search failed." };
     }

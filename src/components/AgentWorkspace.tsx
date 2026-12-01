@@ -13,6 +13,7 @@ import { AgentText } from "./CodeBlock";
 import { ReactorHUD } from "./ReactorHUD";
 import { SpiralCanvas } from "./SpiralCanvas";
 import { previewHtml, readOperationOutput } from "@/lib/operation-output";
+import { deviceActionFrom, runDeviceAction } from "@/lib/device-bridge";
 
 type Turn = { role: "user" | "assistant"; text: string; operations?: { name: string; input: unknown; output: unknown }[] };
 
@@ -26,6 +27,7 @@ export function AgentWorkspace({ onClose }: { onClose: () => void }) {
   const [seconds, setSeconds] = useState<number | null>(null);
   const chat = useServerFn(sendChat);
   const alive = useRef(true);
+  const extras = useRef<Turn[]>([]);
   const fragments = useRef<{ role: "user" | "assistant"; text: string; start: number; end: number }[]>([]);
   const onEvent = (event: LiveEvent) => {
     if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
@@ -43,7 +45,8 @@ export function AgentWorkspace({ onClose }: { onClose: () => void }) {
         if (last?.role === fragment.role) last.text += fragment.text;
         else rows.push({ role: fragment.role, text: fragment.text });
       }
-      setTurns(rows); setCaption(event['delta']);
+      // Tool results are kept separately so new captions never wipe them; caption shows the speaker's current line.
+      setTurns([...rows, ...extras.current]); setCaption(rows.at(-1)?.text.slice(-240) ?? '');
     }
     if (event.type === "session.usage.updated" || event.type === "session.closed") {
       if (typeof event.usage?.seconds === "number") setSeconds(Math.max(15, event.usage.seconds));
@@ -53,10 +56,12 @@ export function AgentWorkspace({ onClose }: { onClose: () => void }) {
       setBusy(false);
       if (Array.isArray(event['operations'])) {
         const operations = event['operations'].filter((operation): operation is { name: string; input: unknown; output: unknown } => !!operation && typeof operation === 'object' && typeof operation.name === 'string');
-        setTurns(previous => [...previous, { role: 'assistant', text: '', operations }]);
+        const turn: Turn = { role: 'assistant', text: '', operations };
+        extras.current = [...extras.current, turn];
+        setTurns(previous => [...previous, turn]);
       }
     }
-    if (["app.error", "app.closed", "session.output_transcript.delta"].includes(event.type)) setBusy(false);
+    if (["app.error", "app.task.error", "app.closed", "session.output_transcript.delta"].includes(event.type)) setBusy(false);
   };
   const call = useLiveVoice({ onEvent });
   const live = call.status === "connected" || call.status === "connecting";
@@ -75,6 +80,8 @@ export function AgentWorkspace({ onClose }: { onClose: () => void }) {
       const result = await chat({ data: { model: validModel(store.getSettings().model), message: text, history } });
       if (!alive.current) return;
       setTurns(previous => [...previous, result.ok ? { role: "assistant", text: result.reply, operations: result.operations } : { role: "assistant", text: result.error }]);
+      const action = result.ok ? deviceActionFrom(result.operations) : null;
+      if (action) { const status = await runDeviceAction(action); if (alive.current) setTurns(previous => [...previous, { role: "assistant", text: status }]); }
     } catch (error) {
       if (alive.current) setTurns(previous => [...previous, { role: "assistant", text: error instanceof Error ? error.message : "The connection failed." }]);
     } finally { if (alive.current) setBusy(false); }
@@ -102,7 +109,7 @@ export function AgentWorkspace({ onClose }: { onClose: () => void }) {
         {call.error ? <p role="alert" className="text-sm text-destructive">{call.error}</p> : null}
         <audio ref={call.audioRef} className="hidden" />
         <div className="flex items-center justify-center gap-3">
-          {live ? <><Button variant="outline" size="icon" title={call.muted ? "Unmute microphone" : "Mute microphone"} aria-label={call.muted ? "Unmute microphone" : "Mute microphone"} onClick={() => call.setMuted(!call.muted)}>{call.muted ? <MicOff /> : <Mic />}</Button><Button variant="destructive" onClick={call.stop}><PhoneOff />End call</Button></> : <Button variant="outline" onClick={() => { fragments.current = []; setTurns([]); setSeconds(null); call.start(); }} disabled={call.status === "stopping"}><Mic />{call.status === "stopping" ? "Ending call" : "Start live voice"}</Button>}
+          {live ? <><Button variant="outline" size="icon" title={call.muted ? "Unmute microphone" : "Mute microphone"} aria-label={call.muted ? "Unmute microphone" : "Mute microphone"} onClick={() => call.setMuted(!call.muted)}>{call.muted ? <MicOff /> : <Mic />}</Button><Button variant="destructive" onClick={call.stop}><PhoneOff />End call</Button></> : <Button variant="outline" onClick={() => { fragments.current = []; extras.current = []; setCaption(''); setTurns([]); setSeconds(null); call.start(); }} disabled={call.status === "stopping"}><Mic />{call.status === "stopping" ? "Ending call" : "Start live voice"}</Button>}
           {call.playbackBlocked ? <Button onClick={call.resumePlayback}><Play />Play audio</Button> : null}
           {seconds !== null ? <span className="text-xs text-muted-foreground">{Math.round(seconds)}s voice usage</span> : null}
         </div>

@@ -29,6 +29,13 @@
       "when": 1793111645817,
       "tag": "0003_telegram_recoverable_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795864215647,
+      "tag": "0004_owner_projects_and_approvals",
+      "breakpoints": true
     }
   ]
 }

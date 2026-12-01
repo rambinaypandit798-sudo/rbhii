@@ -9,6 +9,7 @@ import { DEFAULT_MODEL } from "@/lib/models";
 import { useServerFn } from "@tanstack/react-start";
 import { sendChat } from "@/lib/agent.functions";
 import { answerSources } from "@/lib/answer-source";
+import { deviceActionFrom, runDeviceAction } from "@/lib/device-bridge";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -71,7 +72,7 @@ function Home() {
         data: {
           model,
           message: text,
-          history: messages.map((m) => ({
+          history: messages.slice(-30).map((m) => ({
             role: m.role === "user" ? ("user" as const) : ("assistant" as const),
             content: m.text,
           })),
@@ -87,8 +88,17 @@ function Home() {
       const next = [...withMine, reply];
       setMessages(next);
       store.saveChat(next);
+      const action = res.ok ? deviceActionFrom(res.operations) : null;
+      if (action) {
+        const status: ChatMessage = { id: newId(), role: "agent", text: await runDeviceAction(action), createdAt: Date.now() };
+        const withStatus = [...next, status];
+        setMessages(withStatus);
+        store.saveChat(withStatus);
+      }
     } catch {
-      setMessages([...withMine, { id: newId(), role: "agent", text: "Sorry, the connection failed. Please try again.", createdAt: Date.now() }]);
+      const next = [...withMine, { id: newId(), role: "agent" as const, text: "Sorry, the connection failed. Please try again.", createdAt: Date.now() }];
+      setMessages(next);
+      store.saveChat(next);
     } finally {
       setBusy(false);
     }

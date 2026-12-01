@@ -119,7 +119,7 @@ const conversationInstructions = `You are RB Agent, Ram's personal assistant. Sp
 Backchannel policy: Stay completely silent while the user speaks. No listening sounds or unsolicited follow-up questions.
 Interruption policy: Stop speaking and listen when interrupted; retain backend tasks.
 Delegation policy:
-Backend tools: Web research, memory recall and explicit note saving, sandboxed content previews, app navigation and public GitHub file reads.
+Backend tools: Live web research with sources, memory and project status, sandboxed content previews, Android device commands (JSON only) and public GitHub file reads. Risky GitHub or APK actions need the owner's approval first.
 Delegate to the backend when: The user requests information or any operational task or correction.
 Do not delegate to the backend when: Greeting or repeating a still-current answer. Never announce success without verified tool results. After each answer stay silent.`;
 
@@ -410,8 +410,9 @@ export function bindLiveConnection(
           "The backend attempt failed. Completed tool results remain valid; verify uncertain external actions before any retry.",
       });
       if (taskRevision !== revision) return;
-      emit({ type: "app.error", error: { message: error instanceof Error ? error.message : "The task could not finish." } });
-      stop();
+      // Keep the call alive: report the failure in speech instead of hanging up mid-conversation.
+      emit({ type: "app.task.error", error: { message: error instanceof Error ? error.message : "The task could not finish." } });
+      deliverResult(id, "Sorry, I could not finish that, and live data could not be fetched. Please try again.");
     } finally {
       if (task === controller) task = undefined;
       scheduleDelegation();

@@ -16,7 +16,7 @@ const RB_AGENT_PREFIX = "rb_agent_v1:";
 const SALT_KEY = "rb_agent_v1:salt";
 
 // Salt ek baar banta hai, sirf salt save hota hai (salt chabi nahi hoti).
-function getOrCreateSalt(): Uint8Array {
+function getOrCreateSalt(): Uint8Array<ArrayBuffer> {
   const raw = localStorage.getItem(SALT_KEY);
   if (raw) return Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
   const salt = crypto.getRandomValues(new Uint8Array(16));

@@ -4,7 +4,7 @@
 // har reply/call/upload se pehle ApprovalPanel se Hindi "Haan" chahiye.
 
 import { useState } from "react";
-import { DEFAULT_AUTOMATION, type AutomationSettings, type Channel } from "./automation";
+import { DEFAULT_AUTOMATION, type AutomationSettings, type Channel } from "@/lib/automation";
 
 const CHANNELS: { id: Channel; label: string; hint: string }[] = [
   { id: "youtube", label: "YouTube", hint: "Upload, title, description, thumbnail, schedule" },
@@ -20,7 +20,7 @@ export function AutomationSettingsPanel() {
     setSettings((s) => ({ ...s, [id]: !s[id] }));
 
   return (
-    <section>
+    <section className="glass-card mb-4 space-y-3 p-4">
       <h2>Automation Settings</h2>
       <label>
         <input

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { timingSafeEqual } from "crypto";
 import { z } from "zod";
-import { canUseTelegram, expandCommand, OWNER_TELEGRAM_ID } from "@/lib/telegram-settings";
+import { canRunOwnerCommand, canUseTelegram, expandCommand } from "@/lib/telegram-settings";
+import { parseDecision } from "@/lib/approval-gate";
 
 type Update = { message?: { chat: { id: number }; text?: string; from?: { id?: number; first_name?: string } } };
 
@@ -60,19 +61,37 @@ export const Route = createFileRoute("/api/public/telegram")({
             const { data: mode, error: modeError } = await supabaseAdmin.from('app_settings').select('value').eq('key', 'telegram_private_mode').maybeSingle();
             if (modeError) throw new Error('Could not verify private mode.');
             if (!canUseTelegram(mode?.value === true, update.message?.from?.id)) reply = 'Access Denied';
+            else if (!canRunOwnerCommand(text, update.message?.from?.id, update.message?.chat.type)) reply = 'Access Denied';
             else if (text === '/settings') {
-              if (update.message?.from?.id !== OWNER_TELEGRAM_ID || update.message.chat.type !== 'private') reply = 'Access Denied';
-              else reply = `Your Advanced Telegram Settings access code (expires in 15 minutes):\n${await issueSettingsCode()}\nEnter this code in the RB Agent settings panel.`;
+              reply = `Your Advanced Telegram Settings access code (expires in 15 minutes):\n${await issueSettingsCode()}\nEnter this code in the RB Agent settings panel.`;
+            } else if (parseDecision(text)) {
+              const decision = parseDecision(text)!;
+              const { decideApproval } = await import('@/lib/approvals.server');
+              reply = (await decideApproval(decision.id, decision.approve)).message;
+            } else if (text.startsWith('/build')) {
+              const [, repo, branch] = text.split(/\s+/);
+              const { requestApkBuild } = await import('@/lib/approvals.server');
+              try { await requestApkBuild(repo ?? '', branch ?? 'main'); reply = 'Plan aur diff bhej diya hai. /approve ke baad hi build chalega.'; }
+              catch (error) { reply = error instanceof Error ? error.message : 'Could not prepare the build.'; }
+            } else if (text === '/projects') {
+              const { listProjects } = await import('@/lib/projects.server');
+              const rows = await listProjects();
+              reply = rows.length ? rows.map(p => `• ${p.name} (${p.status})${p.repo ? ` — ${p.repo}` : ''}`).join('\n') : 'No projects saved yet.';
+            } else if (text.startsWith('/status')) {
+              const { projectStatus } = await import('@/lib/projects.server');
+              const status = await projectStatus(text.replace(/^\/status(@\w+)?\s*/, ''));
+              reply = status ? `${status.name}: ${status.status}${status.repo ? `\nRepo: ${status.repo}` : ''}\n${status.tasks.map(t => `• ${t.done ? '[done]' : '[open]'} ${t.title}`).join('\n') || 'No tasks.'}` : 'Project not found.';
             } else {
               const settings = await readTelegramSettings();
               if (text === '/start') reply = settings.greeting;
               else {
-                await fetch(`https://api.telegram.org/bot${token}/sendChatAction`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, action: 'typing' }) });
-                const { data: past, error: historyError } = await supabaseAdmin.from('telegram_messages').select('role, content').eq('chat_id', chatId).order('created_at', { ascending: false });
+                await fetch(`https://api.telegram.org/bot${token}/sendChatAction`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, action: 'typing' }) }).catch(() => undefined);
+                const { data: past, error: historyError } = await supabaseAdmin.from('telegram_messages').select('role, content').eq('chat_id', chatId).order('created_at', { ascending: false }).limit(30);
                 if (historyError) throw new Error('Could not load conversation.');
                 const history = (past ?? []).reverse().map(m => ({ role: m.role as 'user' | 'assistant', content: m.content }));
                 try { reply = (await orchestrate('google/gemini-3-flash-preview', history, expandCommand(text, settings), settings)).reply; }
                 catch (error) { reply = error instanceof Error ? error.message : 'The AI task failed.'; }
+                await supabaseAdmin.from('telegram_messages').insert([{ chat_id: chatId, role: 'user', content: text }, { chat_id: chatId, role: 'assistant', content: reply }]);
               }
             }
             const { error: savedError } = await supabaseAdmin.from('telegram_updates').update({ reply }).eq('update_id', update.update_id);

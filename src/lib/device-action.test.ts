@@ -48,3 +48,11 @@ describe("device action schema", () => {
     expect(isDeviceAction({ action_type: "OPEN_APP" })).toBe(false);
   });
 });
+
+describe("device CALL action", () => {
+  it("accepts CALL by contact name without a number", () => {
+    const a = deviceActionSchema.parse({ thought: "Ram confirmed Haan.", action_type: "CALL", contact_name: "Papa", spoken_response: "Papa ko call laga raha hoon." });
+    expect(a.contact_name).toBe("Papa");
+    expect(a.phone_number).toBeUndefined();
+  });
+});
