@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.rb.agent",
   appName: "RB Assistant",
-  webDir: "dist",
+  webDir: ".output/public",
   server: {
     androidScheme: "https",
   },
